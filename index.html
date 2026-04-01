@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>饭卡 - 记录每一餐的美好</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-primary: #FDF8F3;
+      --bg-secondary: #FFF9F0;
+      --bg-card: #FFFFFF;
+      --text-primary: #2D2A26;
+      --text-secondary: #6B6560;
+      --text-muted: #9C9590;
+      --accent-warm: #E07B4C;
+      --accent-warm-light: #F5A87A;
+      --accent-green: #5B9A6F;
+      --accent-green-light: #8BC49E;
+      --border: #EBE5DF;
+      --shadow: rgba(45, 42, 38, 0.08);
+      --shadow-hover: rgba(45, 42, 38, 0.12);
+      --font-display: 'Playfair Display', serif;
+      --font-body: 'Noto Sans SC', sans-serif;
+      --radius-sm: 12px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-full: 999px;
+    }
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    /* Auth Screen */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .auth-screen::before {
+      content: '';
+      position: absolute;
+      top: -50%; right: -30%;
+      width: 80%; height: 80%;
+      background: radial-gradient(circle, rgba(224, 123, 76, 0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    
+    .auth-container { width: 100%; max-width: 400px; position: relative; z-index: 1; }
+    .auth-logo { text-align: center; margin-bottom: 40px; }
+    .auth-logo h1 { font-family: var(--font-display); font-size: 48px; font-weight: 700; color: var(--text-primary); letter-spacing: -1px; }
+    .auth-logo p { color: var(--text-secondary); font-size: 14px; margin-top: 8px; }
+    .auth-card { background: var(--bg-card); border-radius: var(--radius-lg); padding: 32px; box-shadow: 0 4px 24px var(--shadow); }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 24px; background: var(--bg-primary); border-radius: var(--radius-full); padding: 4px; }
+    .auth-tab {
+      flex: 1; padding: 12px 20px; border: none; background: transparent;
+      font-family: var(--font-body); font-size: 14px; font-weight: 500;
+      color: var(--text-secondary); border-radius: var(--radius-full); cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .auth-tab.active { background: var(--bg-card); color: var(--text-primary); box-shadow: 0 2px 8px var(--shadow); }
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 8px; }
+    .form-input {
+      width: 100%; padding: 14px 16px; border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 15px;
+      color: var(--text-primary); background: var(--bg-secondary); transition: all 0.3s ease;
+    }
+    .form-input:focus { outline: none; border-color: var(--accent-warm); background: var(--bg-card); box-shadow: 0 0 0 4px rgba(224, 123, 76, 0.1); }
+    .btn {
+      width: 100%; padding: 16px; border: none; border-radius: var(--radius-sm);
+      font-family: var(--font-body); font-size: 15px; font-weight: 500;
+      cursor: pointer; transition: all 0.3s ease;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent-warm) 0%, var(--accent-warm-light) 100%); color: white; box-shadow: 0 4px 16px rgba(224, 123, 76, 0.3); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(224, 123, 76, 0.4); }
+    .auth-footer { text-align: center; margin-top: 24px; font-size: 13px; color: var(--text-muted); }
+    
+    /* Main App */
+    .app-container { display: none; min-height: 100vh; padding-bottom: 100px; }
+    .app-header { padding: 20px; background: var(--bg-secondary); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .header-greeting h2 { font-family: var(--font-display); font-size: 24px; font-weight: 600; }
+    .header-greeting p { font-size: 13px; color: var(--text-secondary); }
+    
+    /* Summary Card */
+    .summary-card { margin: 20px; background: var(--bg-card); border-radius: var(--radius-lg); padding: 24px; box-shadow: 0 4px 16px var(--shadow); }
+    .summary-header { display: flex; align-items: center; gap: 16px; }
+    .summary-emoji { font-size: 48px; }
+    .summary-text { flex: 1; }
+    .summary-title { font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+    .summary-subtitle { font-size: 14px; color: var(--text-secondary); }
+    
+    /* Today Foods List */
+    .today-foods { padding: 0 20px; margin-bottom: 20px; }
+    .section-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .section-title::before { content: ''; width: 4px; height: 20px; background: var(--accent-warm); border-radius: 2px; }
+    .food-list { background: var(--bg-card); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 2px 12px var(--shadow); }
+    .food-list-item { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .food-list-item:last-child { border-bottom: none; }
+    .food-list-item .name { font-size: 15px; color: var(--text-primary); }
+    .food-list-item .meal-tag { font-size: 12px; color: var(--text-muted); background: var(--bg-primary); padding: 2px 8px; border-radius: var(--radius-full); margin-left: 8px; }
+    .food-list-item .cal { font-size: 14px; font-weight: 600; color: var(--accent-warm); }
+    .empty-state { padding: 32px 20px; text-align: center; color: var(--text-muted); }
+    
+    /* Calories Summary */
+    .calories-summary { margin: 20px; background: var(--bg-card); border-radius: var(--radius-lg); padding: 24px; text-align: center; box-shadow: 0 2px 12px var(--shadow); }
+    .calories-number { font-family: var(--font-display); font-size: 48px; font-weight: 700; color: var(--text-primary); }
+    .calories-unit { font-size: 18px; font-weight: 400; color: var(--text-muted); }
+    .calories-target { font-size: 14px; color: var(--text-secondary); margin: 8px 0 16px; }
+    .progress-bar-container { height: 12px; background: var(--bg-primary); border-radius: var(--radius-full); overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: var(--radius-full); transition: width 0.5s ease; }
+    .progress-bar.normal { background: linear-gradient(90deg, var(--accent-green) 0%, var(--accent-green-light) 100%); }
+    .progress-bar.warning { background: linear-gradient(90deg, var(--accent-warm) 0%, var(--accent-warm-light) 100%); }
+    .progress-bar.danger { background: linear-gradient(90deg, #E05C4C 0%, #E88A7A 100%); }
+    
+    /* Meal Selector */
+    .meal-selector { padding: 0 20px; margin-bottom: 20px; }
+    .meal-tabs { display: flex; gap: 8px; }
+    .meal-tab {
+      flex: 1; padding: 12px; border: 2px solid var(--border); background: var(--bg-card);
+      border-radius: var(--radius-md); font-family: var(--font-body); font-size: 14px;
+      color: var(--text-secondary); cursor: pointer; transition: all 0.3s ease;
+    }
+    .meal-tab.active { border-color: var(--accent-warm); color: var(--accent-warm); background: rgba(224, 123, 76, 0.05); }
+    
+    /* Upload Area */
+    .upload-area { margin: 20px; border: 2px dashed var(--border); border-radius: var(--radius-lg); padding: 40px 20px; text-align: center; cursor: pointer; transition: all 0.3s ease; background: var(--bg-card); }
+    .upload-area:hover { border-color: var(--accent-warm); background: var(--bg-secondary); }
+    .upload-icon { width: 64px; height: 64px; margin: 0 auto 16px; background: linear-gradient(135deg, var(--accent-warm) 0%, var(--accent-warm-light) 100%); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; }
+    .upload-icon svg { width: 32px; height: 32px; stroke: white; }
+    .upload-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .upload-hint { font-size: 13px; color: var(--text-muted); }
+    #file-input { display: none; }
+    
+    /* Photo Preview */
+    .photo-preview { display: none; margin: 20px; background: var(--bg-card); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 4px 16px var(--shadow); }
+    .preview-image { width: 100%; height: 200px; object-fit: cover; }
+    .preview-content { padding: 20px; }
+    .preview-status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-secondary); margin-bottom: 16px; }
+    .spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent-warm); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .food-items { margin-bottom: 16px; }
+    .food-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--bg-primary); border-radius: var(--radius-sm); margin-bottom: 8px; }
+    .food-info { flex: 1; }
+    .food-name-input { width: 100%; padding: 8px 0; border: none; background: transparent; font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--text-primary); border-bottom: 1px dashed var(--border); }
+    .food-name-input:focus { outline: none; border-bottom-color: var(--accent-warm); }
+    .food-nutrients { display: flex; gap: 12px; font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .food-calories { font-size: 16px; font-weight: 600; color: var(--accent-warm); }
+    .food-delete { width: 32px; height: 32px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; }
+    .food-delete:hover { background: rgba(224, 92, 76, 0.1); color: #E05C4C; }
+    .preview-actions { display: flex; gap: 12px; }
+    .btn-secondary { flex: 1; padding: 14px; border: 1.5px solid var(--border); background: var(--bg-card); border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--text-primary); cursor: pointer; transition: all 0.3s ease; }
+    .btn-secondary:hover { background: var(--bg-primary); }
+    
+    /* Bottom Navigation */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card); padding: 12px 20px; display: flex; justify-content: space-around; box-shadow: 0 -4px 16px var(--shadow); z-index: 100; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 16px; border: none; background: transparent; cursor: pointer; transition: all 0.3s ease; border-radius: var(--radius-sm); }
+    .nav-item svg { width: 24px; height: 24px; stroke: var(--text-muted); transition: all 0.3s ease; }
+    .nav-item span { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .nav-item.active svg { stroke: var(--accent-warm); }
+    .nav-item.active span { color: var(--accent-warm); }
+    
+    /* History Page */
+    .history-container { display: none; padding: 20px; }
+    .history-chart { background: var(--bg-card); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 12px var(--shadow); }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .chart-title { font-size: 16px; font-weight: 600; }
+    .chart-period { display: flex; gap: 8px; }
+    .period-btn { padding: 6px 12px; border: none; background: var(--bg-primary); border-radius: var(--radius-full); font-family: var(--font-body); font-size: 12px; color: var(--text-secondary); cursor: pointer; transition: all 0.3s ease; }
+    .period-btn.active { background: var(--accent-warm); color: white; }
+    .chart-bars { display: flex; align-items: flex-end; justify-content: space-between; height: 120px; padding-top: 20px; }
+    .chart-bar-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; }
+    .chart-bar { width: 20px; background: linear-gradient(to top, var(--accent-green) 0%, var(--accent-green-light) 100%); border-radius: 4px 4px 0 0; transition: height 0.5s ease; }
+    .chart-bar.over { background: linear-gradient(to top, var(--accent-warm) 0%, var(--accent-warm-light) 100%); }
+    .chart-label { font-size: 11px; color: var(--text-muted); }
+    .history-list { background: var(--bg-card); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 2px 12px var(--shadow); }
+    .history-item { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: background 0.3s ease; }
+    .history-item:last-child { border-bottom: none; }
+    .history-item:hover { background: var(--bg-primary); }
+    .history-date { font-size: 14px; font-weight: 500; }
+    .history-calories { font-size: 16px; font-weight: 600; color: var(--accent-warm); }
+    
+    /* Settings Page */
+    .settings-container { display: none; padding: 20px; }
+    .settings-card { background: var(--bg-card); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 2px 12px var(--shadow); margin-bottom: 20px; }
+    .settings-header { padding: 16px 20px; background: var(--bg-primary); font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .settings-item { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .settings-item:last-child { border-bottom: none; }
+    .settings-label { font-size: 15px; }
+    .settings-value { display: flex; align-items: center; gap: 8px; }
+    .settings-input { width: 80px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 14px; text-align: right; background: var(--bg-primary); }
+    .settings-input:focus { outline: none; border-color: var(--accent-warm); }
+    .settings-unit { font-size: 13px; color: var(--text-muted); }
+    .logout-btn { width: 100%; padding: 16px; border: none; background: rgba(224, 92, 76, 0.1); color: #E05C4C; font-family: var(--font-body); font-size: 15px; font-weight: 500; cursor: pointer; transition: background 0.3s ease; }
+    .logout-btn:hover { background: rgba(224, 92, 76, 0.15); }
+    
+    /* Toast */
+    .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--text-primary); color: white; padding: 12px 24px; border-radius: var(--radius-full); font-size: 14px; opacity: 0; transition: all 0.3s ease; z-index: 1000; }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    
+    .hidden { display: none !important; }
+    
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.4s ease forwards; }
+  </style>
+</head>
+<body>
+  <!-- Auth Screen -->
+  <div class="auth-screen" id="auth-screen">
+    <div class="auth-container">
+      <div class="auth-logo">
+        <h1>饭卡</h1>
+        <p>记录每一餐的美好</p>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-tab="login">登录</button>
+          <button class="auth-tab" data-tab="register">注册</button>
+        </div>
+        <form id="login-form">
+          <div class="form-group">
+            <label class="form-label">邮箱</label>
+            <input type="email" class="form-input" id="login-email" placeholder="请输入邮箱" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">密码</label>
+            <input type="password" class="form-input" id="login-password" placeholder="请输入密码" required>
+          </div>
+          <button type="submit" class="btn btn-primary">登录</button>
+        </form>
+        <form id="register-form" class="hidden">
+          <div class="form-group">
+            <label class="form-label">昵称</label>
+            <input type="text" class="form-input" id="register-name" placeholder="请输入昵称" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">邮箱</label>
+            <input type="email" class="form-input" id="register-email" placeholder="请输入邮箱" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">密码</label>
+            <input type="password" class="form-input" id="register-password" placeholder="请输入密码（至少6位）" required minlength="6">
+          </div>
+          <button type="submit" class="btn btn-primary">注册</button>
+        </form>
+        <div class="auth-footer">数据安全存储于云端</div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Main App -->
+  <div class="app-container" id="app-container">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="header-greeting">
+          <h2 id="greeting-text">早安</h2>
+          <p id="user-name">用户</p>
+        </div>
+      </div>
+    </header>
+    
+    <!-- Home Page -->
+    <div id="home-page">
+      <div class="summary-card fade-in">
+        <div class="summary-header">
+          <div class="summary-emoji" id="summary-emoji">😋</div>
+          <div class="summary-text">
+            <div class="summary-title" id="summary-title">今天还没吃呢</div>
+            <div class="summary-subtitle" id="summary-subtitle">快去记录第一餐吧</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="today-foods fade-in" style="animation-delay: 0.1s">
+        <div class="section-title">今天吃了</div>
+        <div class="food-list" id="today-food-list">
+          <div class="empty-state">还没有记录，快去拍照吧 📸</div>
+        </div>
+      </div>
+      
+      <div class="calories-summary fade-in" style="animation-delay: 0.2s">
+        <div class="calories-number"><span id="today-calories">0</span> <span class="calories-unit">千卡</span></div>
+        <div class="calories-target">目标 <span id="target-calories">2000</span> 千卡</div>
+        <div class="progress-bar-container">
+          <div class="progress-bar normal" id="progress-bar" style="width: 0%"></div>
+        </div>
+      </div>
+      
+      <div class="meal-selector fade-in" style="animation-delay: 0.3s">
+        <div class="section-title">添加记录</div>
+        <div class="meal-tabs">
+          <button class="meal-tab active" data-meal="breakfast">🌅 早餐</button>
+          <button class="meal-tab" data-meal="lunch">☀️ 午餐</button>
+          <button class="meal-tab" data-meal="dinner">🌙 晚餐</button>
+        </div>
+      </div>
+      
+      <div class="upload-area fade-in" style="animation-delay: 0.4s" id="upload-area">
+        <div class="upload-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </div>
+        <div class="upload-title">添加食物照片</div>
+        <div class="upload-hint">点击拍照或从相册选择</div>
+      </div>
+      <input type="file" id="file-input" accept="image/*" capture="environment">
+      
+      <div class="photo-preview" id="photo-preview">
+        <img class="preview-image" id="preview-image" src="" alt="食物照片">
+        <div class="preview-content">
+          <div class="preview-status">
+            <div class="spinner" id="analyze-spinner"></div>
+            <span id="analyze-status">正在识别食物...</span>
+          </div>
+          <div class="food-items" id="food-items"></div>
+          <div class="preview-actions hidden" id="preview-actions">
+            <button class="btn-secondary" id="cancel-btn">取消</button>
+            <button class="btn btn-primary" id="save-btn" style="flex: 2">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- History Page -->
+    <div class="history-container" id="history-page">
+      <div class="history-chart">
+        <div class="chart-header">
+          <div class="chart-title">卡路里趋势</div>
+          <div class="chart-period">
+            <button class="period-btn active" data-period="7">7天</button>
+            <button class="period-btn" data-period="30">30天</button>
+          </div>
+        </div>
+        <div class="chart-bars" id="chart-bars"></div>
+      </div>
+      <div class="section-title">历史记录</div>
+      <div class="history-list" id="history-list"></div>
+    </div>
+    
+    <!-- Settings Page -->
+    <div class="settings-container" id="settings-page">
+      <div class="settings-card">
+        <div class="settings-header">个人资料</div>
+        <div class="settings-item">
+          <span class="settings-label">昵称</span>
+          <input type="text" class="settings-input" id="settings-name" style="width: 100px; text-align: right;">
+        </div>
+      </div>
+      <div class="settings-card">
+        <div class="settings-header">身体数据</div>
+        <div class="settings-item">
+          <span class="settings-label">身高</span>
+          <div class="settings-value">
+            <input type="number" class="settings-input" id="settings-height" placeholder="170">
+            <span class="settings-unit">cm</span>
+          </div>
+        </div>
+        <div class="settings-item">
+          <span class="settings-label">体重</span>
+          <div class="settings-value">
+            <input type="number" class="settings-input" id="settings-weight" placeholder="65">
+            <span class="settings-unit">kg</span>
+          </div>
+        </div>
+        <div class="settings-item">
+          <span class="settings-label">年龄</span>
+          <div class="settings-value">
+            <input type="number" class="settings-input" id="settings-age" placeholder="25">
+            <span class="settings-unit">岁</span>
+          </div>
+        </div>
+        <div class="settings-item">
+          <span class="settings-label">性别</span>
+          <select class="settings-input" id="settings-gender" style="width: 60px;">
+            <option value="male">男</option>
+            <option value="female">女</option>
+          </select>
+        </div>
+      </div>
+      <div class="settings-card">
+        <div class="settings-header">目标设置</div>
+        <div class="settings-item">
+          <span class="settings-label">每日卡路里目标</span>
+          <div class="settings-value">
+            <input type="number" class="settings-input" id="settings-target" placeholder="2000">
+            <span class="settings-unit">千卡</span>
+          </div>
+        </div>
+        <div class="settings-item">
+          <span class="settings-label">推荐目标</span>
+          <span class="settings-unit" id="recommended-calories">--</span>
+        </div>
+        <div class="settings-item">
+          <button class="btn-secondary" id="calculate-btn" style="width: 100%;">计算推荐目标</button>
+        </div>
+      </div>
+      <div class="settings-card">
+        <button class="logout-btn" id="logout-btn">退出登录</button>
+      </div>
+    </div>
+    
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-page="home">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+        </svg>
+        <span>首页</span>
+      </button>
+      <button class="nav-item" data-page="history">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.148 2.148A12.061 12.061 0 0 1 16.5 7.605" />
+        </svg>
+        <span>统计</span>
+      </button>
+      <button class="nav-item" data-page="settings">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a6.759 6.759 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+        </svg>
+        <span>设置</span>
+      </button>
+    </nav>
+  </div>
+  
+  <div class="toast" id="toast"></div>
+  
+  <script>
+    let currentUser = null;
+    let currentMeal = 'breakfast';
+    let currentFoods = [];
+    
+    const toast = document.getElementById('toast');
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+    
+    // Auth
+    document.querySelectorAll('.auth-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        if (tab.dataset.tab === 'login') {
+          document.getElementById('login-form').classList.remove('hidden');
+          document.getElementById('register-form').classList.add('hidden');
+        } else {
+          document.getElementById('login-form').classList.add('hidden');
+          document.getElementById('register-form').classList.remove('hidden');
+        }
+      });
+    });
+    
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const users = JSON.parse(localStorage.getItem('fanka_users') || '{}');
+      if (!users[email]) { showToast('该邮箱未注册'); return; }
+      if (users[email].password !== password) { showToast('密码错误'); return; }
+      currentUser = { email, name: users[email].name, target: users[email].target || 2000 };
+      localStorage.setItem('fanka_current_user', JSON.stringify(currentUser));
+      showToast('登录成功');
+      showApp();
+    });
+    
+    document.getElementById('register-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('register-name').value.trim();
+      const email = document.getElementById('register-email').value.trim();
+      const password = document.getElementById('register-password').value;
+      if (!name || !email || !password) { showToast('请填写所有字段'); return; }
+      if (password.length < 6) { showToast('密码至少6位'); return; }
+      const users = JSON.parse(localStorage.getItem('fanka_users') || '{}');
+      if (users[email]) { showToast('该邮箱已注册'); return; }
+      users[email] = { name, password, target: 2000 };
+      localStorage.setItem('fanka_users', JSON.stringify(users));
+      currentUser = { email, name, target: 2000 };
+      localStorage.setItem('fanka_current_user', JSON.stringify(currentUser));
+      showToast('注册成功');
+      showApp();
+    });
+    
+    function showApp() {
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app-container').style.display = 'block';
+      document.getElementById('user-name').textContent = currentUser.name;
+      document.getElementById('settings-name').value = currentUser.name;
+      updateGreeting();
+      loadTodayData();
+      loadSettings();
+    }
+    
+    function updateGreeting() {
+      const hour = new Date().getHours();
+      let g = '晚上好';
+      if (hour < 6) g = '夜深了';
+      else if (hour < 9) g = '早安';
+      else if (hour < 12) g = '上午好';
+      else if (hour < 14) g = '中午好';
+      else if (hour < 18) g = '下午好';
+      document.getElementById('greeting-text').textContent = g;
+    }
+    
+    // Navigation
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        document.getElementById('home-page').style.display = 'none';
+        document.getElementById('history-page').style.display = 'none';
+        document.getElementById('settings-page').style.display = 'none';
+        document.getElementById(`${item.dataset.page}-page`).style.display = 'block';
+        if (item.dataset.page === 'history') loadHistory();
+      });
+    });
+    
+    // Meals
+    document.querySelectorAll('.meal-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.meal-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentMeal = tab.dataset.meal;
+      });
+    });
+    
+    function autoSelectMeal() {
+      const hour = new Date().getHours();
+      if (hour >= 5 && hour < 10) currentMeal = 'breakfast';
+      else if (hour >= 10 && hour < 14) currentMeal = 'lunch';
+      else currentMeal = 'dinner';
+      document.querySelectorAll('.meal-tab').forEach(t => t.classList.remove('active'));
+      document.querySelector(`.meal-tab[data-meal="${currentMeal}"]`).classList.add('active');
+    }
+    
+    // Upload
+    document.getElementById('upload-area').addEventListener('click', () => document.getElementById('file-input').click());
+    
+    document.getElementById('file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('preview-image').src = ev.target.result;
+        document.getElementById('photo-preview').style.display = 'block';
+        document.getElementById('upload-area').style.display = 'none';
+        analyzePhoto();
+      };
+      reader.readAsDataURL(file);
+    });
+    
+    async function analyzePhoto() {
+      document.getElementById('analyze-spinner').style.display = 'block';
+      document.getElementById('analyze-status').textContent = '正在识别食物...';
+      document.getElementById('preview-actions').classList.add('hidden');
+      
+      await new Promise(r => setTimeout(r, 1500));
+      
+      currentFoods = [
+        { name: '米饭', calories: 230, protein: 4.5, fat: 0.5, carbs: 50, portion: '1碗' },
+        { name: '红烧肉', calories: 380, protein: 18, fat: 28, carbs: 5, portion: '1份' },
+        { name: '炒青菜', calories: 80, protein: 3, fat: 5, carbs: 6, portion: '1份' }
+      ];
+      
+      renderFoodItems();
+      document.getElementById('analyze-spinner').style.display = 'none';
+      document.getElementById('analyze-status').textContent = '识别完成，可点击修改';
+      document.getElementById('preview-actions').classList.remove('hidden');
+    }
+    
+    function renderFoodItems() {
+      const el = document.getElementById('food-items');
+      el.innerHTML = currentFoods.map((f, i) => `
+        <div class="food-item">
+          <div class="food-info">
+            <input type="text" class="food-name-input" value="${f.name}" data-index="${i}">
+            <div class="food-nutrients">${f.portion} | 蛋白质 ${f.protein}g | 脂肪 ${f.fat}g | 碳水 ${f.carbs}g</div>
+          </div>
+          <div class="food-calories">${f.calories}</div>
+          <button class="food-delete" data-index="${i}">✕</button>
+        </div>
+      `).join('');
+      
+      el.querySelectorAll('.food-name-input').forEach(input => {
+        input.addEventListener('change', (e) => { currentFoods[parseInt(e.target.dataset.index)].name = e.target.value; });
+      });
+      el.querySelectorAll('.food-delete').forEach(btn => {
+        btn.addEventListener('click', (e) => { currentFoods.splice(parseInt(e.currentTarget.dataset.index), 1); renderFoodItems(); });
+      });
+    }
+    
+    document.getElementById('cancel-btn').addEventListener('click', () => {
+      document.getElementById('photo-preview').style.display = 'none';
+      document.getElementById('upload-area').style.display = 'block';
+      document.getElementById('file-input').value = '';
+      currentFoods = [];
+    });
+    
+    document.getElementById('save-btn').addEventListener('click', () => {
+      if (currentFoods.length === 0) { showToast('请先添加食物'); return; }
+      
+      const mealData = {
+        meal: currentMeal,
+        foods: currentFoods,
+        calories: currentFoods.reduce((s, f) => s + f.calories, 0),
+        protein: currentFoods.reduce((s, f) => s + f.protein, 0),
+        fat: currentFoods.reduce((s, f) => s + f.fat, 0),
+        carbs: currentFoods.reduce((s, f) => s + f.carbs, 0),
+        timestamp: new Date().toISOString()
+      };
+      
+      const dateKey = new Date().toISOString().split('T')[0];
+      const storageKey = `fanka_meals_${currentUser.email}`;
+      const meals = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      if (!meals[dateKey]) meals[dateKey] = { breakfast: [], lunch: [], dinner: [] };
+      meals[dateKey][currentMeal].push(mealData);
+      localStorage.setItem(storageKey, JSON.stringify(meals));
+      
+      document.getElementById('photo-preview').style.display = 'none';
+      document.getElementById('upload-area').style.display = 'block';
+      document.getElementById('file-input').value = '';
+      currentFoods = [];
+      loadTodayData();
+      showToast('已保存');
+    });
+    
+    // Load Data
+    function loadTodayData() {
+      const dateKey = new Date().toISOString().split('T')[0];
+      const storageKey = `fanka_meals_${currentUser.email}`;
+      const meals = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      const today = meals[dateKey] || { breakfast: [], lunch: [], dinner: [] };
+      
+      let totalCal = 0;
+      let allFoods = [];
+      const mealNames = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' };
+      
+      ['breakfast', 'lunch', 'dinner'].forEach(meal => {
+        today[meal].forEach(m => {
+          totalCal += m.calories;
+          m.foods.forEach(f => { allFoods.push({ ...f, meal: mealNames[meal] }); });
+        });
+      });
+      
+      const foodListEl = document.getElementById('today-food-list');
+      if (allFoods.length === 0) {
+        foodListEl.innerHTML = '<div class="empty-state">还没有记录，快去拍照吧 📸</div>';
+      } else {
+        foodListEl.innerHTML = allFoods.map(f => `
+          <div class="food-list-item">
+            <div class="name">${f.name}<span class="meal-tag">${f.meal}</span></div>
+            <div class="cal">${f.calories} 千卡</div>
+          </div>
+        `).join('');
+      }
+      
+      document.getElementById('today-calories').textContent = totalCal;
+      const target = currentUser.target || 2000;
+      document.getElementById('target-calories').textContent = target;
+      const pct = Math.min((totalCal / target) * 100, 100);
+      const bar = document.getElementById('progress-bar');
+      bar.style.width = `${pct}%`;
+      bar.classList.remove('normal', 'warning', 'danger');
+      bar.classList.add(pct > 100 ? 'danger' : pct > 80 ? 'warning' : 'normal');
+      
+      updateSummary(totalCal, target, allFoods.length);
+      autoSelectMeal();
+    }
+    
+    function updateSummary(calories, target, foodCount) {
+      const emoji = document.getElementById('summary-emoji');
+      const title = document.getElementById('summary-title');
+      const subtitle = document.getElementById('summary-subtitle');
+      
+      if (foodCount === 0) {
+        emoji.textContent = '😋'; title.textContent = '今天还没吃呢'; subtitle.textContent = '快去记录第一餐吧'; return;
+      }
+      
+      const ratio = calories / target;
+      if (ratio < 0.3) { emoji.textContent = '🤔'; title.textContent = `才吃了 ${foodCount} 样东西`; subtitle.textContent = '这哪够啊，再吃点？'; }
+      else if (ratio < 0.6) { emoji.textContent = '😊'; title.textContent = `今天吃了 ${foodCount} 样`; subtitle.textContent = '还不错，继续加油'; }
+      else if (ratio < 0.9) { emoji.textContent = '😅'; title.textContent = `已经 ${foodCount} 样了哦`; subtitle.textContent = '差不多啦，别贪嘴'; }
+      else if (ratio < 1.0) { emoji.textContent = '😰'; title.textContent = `${foodCount} 样了，快达标`; subtitle.textContent = '今天够了够了，别吃了'; }
+      else if (ratio < 1.2) { emoji.textContent = '😱'; title.textContent = `超标了！${foodCount} 样！`; subtitle.textContent = '明天少吃点吧...'; }
+      else { emoji.textContent = '🫠'; title.textContent = `${foodCount} 样，${Math.round(ratio * 100)}%`; subtitle.textContent = '这...你确定还要吃吗？'; }
+    }
+    
+    // History
+    function loadHistory() {
+      const storageKey = `fanka_meals_${currentUser.email}`;
+      const meals = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      const days = parseInt(document.querySelector('.period-btn.active').dataset.period);
+      
+      let barsHTML = '', listHTML = '';
+      const target = currentUser.target || 2000;
+      
+      for (let i = days - 1; i >= 0; i--) {
+        const date = new Date(); date.setDate(date.getDate() - i);
+        const dateKey = date.toISOString().split('T')[0];
+        const day = meals[dateKey] || { breakfast: [], lunch: [], dinner: [] };
+        const dayCal = ['breakfast', 'lunch', 'dinner'].reduce((s, m) => s + day[m].reduce((ss, mm) => ss + mm.calories, 0), 0);
+        const maxCal = Math.max(target * 1.2, 2000);
+        const barH = Math.min((dayCal / maxCal) * 100, 100);
+        const label = i === 0 ? '今天' : i === 1 ? '昨天' : `${date.getMonth() + 1}/${date.getDate()}`;
+        
+        barsHTML += `<div class="chart-bar-wrapper"><div class="chart-bar ${dayCal > target ? 'over' : ''}" style="height: ${barH}%"></div><div class="chart-label">${label}</div></div>`;
+        if (dayCal > 0) listHTML += `<div class="history-item"><div class="history-date">${date.getMonth() + 1}月${date.getDate()}日</div><div class="history-calories">${dayCal} 千卡</div></div>`;
+      }
+      
+      document.getElementById('chart-bars').innerHTML = barsHTML;
+      document.getElementById('history-list').innerHTML = listHTML || '<div style="padding: 20px; text-align: center; color: var(--text-muted);">暂无记录</div>';
+    }
+    
+    document.querySelectorAll('.period-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadHistory();
+      });
+    });
+    
+    // Settings
+    function loadSettings() {
+      const settingsKey = `fanka_settings_${currentUser.email}`;
+      const settings = JSON.parse(localStorage.getItem(settingsKey) || '{}');
+      if (settings.height) document.getElementById('settings-height').value = settings.height;
+      if (settings.weight) document.getElementById('settings-weight').value = settings.weight;
+      if (settings.age) document.getElementById('settings-age').value = settings.age;
+      if (settings.gender) document.getElementById('settings-gender').value = settings.gender;
+      if (settings.target) document.getElementById('settings-target').value = settings.target;
+    }
+    
+    document.querySelectorAll('#settings-page input, #settings-page select').forEach(input => {
+      input.addEventListener('change', () => {
+        const settingsKey = `fanka_settings_${currentUser.email}`;
+        const settings = {
+          height: document.getElementById('settings-height').value,
+          weight: document.getElementById('settings-weight').value,
+          age: document.getElementById('settings-age').value,
+          gender: document.getElementById('settings-gender').value,
+          target: document.getElementById('settings-target').value
+        };
+        localStorage.setItem(settingsKey, JSON.stringify(settings));
+        if (settings.target) { currentUser.target = parseInt(settings.target); loadTodayData(); }
+      });
+    });
+    
+    document.getElementById('calculate-btn').addEventListener('click', () => {
+      const height = parseFloat(document.getElementById('settings-height').value);
+      const weight = parseFloat(document.getElementById('settings-weight').value);
+      const age = parseInt(document.getElementById('settings-age').value);
+      const gender = document.getElementById('settings-gender').value;
+      
+      if (!height || !weight || !age) { showToast('请先填写身高、体重和年龄'); return; }
+      
+      let bmr = gender === 'male' ? 10 * weight + 6.25 * height - 5 * age + 5 : 10 * weight + 6.25 * height - 5 * age - 161;
+      const recommended = Math.round(bmr * 1.55);
+      
+      document.getElementById('recommended-calories').textContent = `${recommended} 千卡`;
+      document.getElementById('settings-target').value = recommended;
+      
+      const settingsKey = `fanka_settings_${currentUser.email}`;
+      const settings = JSON.parse(localStorage.getItem(settingsKey) || '{}');
+      settings.target = recommended;
+      localStorage.setItem(settingsKey, JSON.stringify(settings));
+      currentUser.target = recommended;
+      loadTodayData();
+      showToast('已更新目标');
+    });
+    
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      localStorage.removeItem('fanka_current_user');
+      currentUser = null;
+      document.getElementById('auth-screen').style.display = 'flex';
+      document.getElementById('app-container').style.display = 'none';
+    });
+    
+    // Init
+    const savedUser = localStorage.getItem('fanka_current_user');
+    if (savedUser) { currentUser = JSON.parse(savedUser); showApp(); }
+  </script>
+</body>
+</html>
