@@ -571,22 +571,54 @@
     });
     
     async function analyzePhoto() {
-      document.getElementById('analyze-spinner').style.display = 'block';
-      document.getElementById('analyze-status').textContent = '正在识别食物...';
-      document.getElementById('preview-actions').classList.add('hidden');
+      const spinner = document.getElementById('analyze-spinner');
+      const status = document.getElementById('analyze-status');
+      const previewActions = document.getElementById('preview-actions');
       
-      await new Promise(r => setTimeout(r, 1500));
+      spinner.style.display = 'block';
+      status.textContent = '正在识别食物...';
+      previewActions.classList.add('hidden');
       
-      currentFoods = [
-        { name: '米饭', calories: 230, protein: 4.5, fat: 0.5, carbs: 50, portion: '1碗' },
-        { name: '红烧肉', calories: 380, protein: 18, fat: 28, carbs: 5, portion: '1份' },
-        { name: '炒青菜', calories: 80, protein: 3, fat: 5, carbs: 6, portion: '1份' }
-      ];
-      
-      renderFoodItems();
-      document.getElementById('analyze-spinner').style.display = 'none';
-      document.getElementById('analyze-status').textContent = '识别完成，可点击修改';
-      document.getElementById('preview-actions').classList.remove('hidden');
+      try {
+        // 获取图片数据
+        const imageData = document.getElementById('preview-image').src;
+        
+        // 调用 Netlify 函数
+        const response = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: imageData })
+        });
+        
+        const data = await response.json();
+        
+        if (data.error) {
+          status.textContent = data.error;
+          spinner.style.display = 'none';
+          previewActions.classList.remove('hidden');
+          currentFoods = [];
+          return;
+        }
+        
+        currentFoods = data.foods || [];
+        
+        if (currentFoods.length === 0) {
+          status.textContent = '未能识别食物，请重拍';
+        } else {
+          status.textContent = `识别完成，发现 ${currentFoods.length} 样食物`;
+        }
+        
+        renderFoodItems();
+        spinner.style.display = 'none';
+        previewActions.classList.remove('hidden');
+        
+      } catch (error) {
+        console.error('识别失败:', error);
+        status.textContent = '识别失败，请检查网络后重试';
+        spinner.style.display = 'none';
+        previewActions.classList.remove('hidden');
+        currentFoods = [];
+      }
     }
     
     function renderFoodItems() {
